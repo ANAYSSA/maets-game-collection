@@ -2,6 +2,9 @@
 
 Video game collection tracker (WT2 Project Idea #24, Group SE-2507), built for Assignment 1 using only Node.js built-in modules.
 
+- Repository: https://github.com/ANAYSSA/maets-game-collection
+- Live demo: https://maets-lyart.vercel.app
+
 ## Team
 
 - Arnur Marat
