@@ -1,8 +1,9 @@
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
-const SEED_FILE = path.join(import.meta.dirname, '..', 'data', 'games.json');
+const SEED_FILE = fileURLToPath(new URL('../data/games.json', import.meta.url));
 const DATA_FILE = process.env.VERCEL ? path.join('/tmp', 'maets-games.json') : SEED_FILE;
 
 async function readGames() {
