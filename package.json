@@ -1,0 +1,16 @@
+{
+  "name": "maets",
+  "version": "1.0.0",
+  "description": "Maets: a video game collection tracker built on plain Node.js",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "author": "Arnur Marat, Anuar Muratbay, Mukhammad Makhan, Aidos Zholmyrzaev",
+  "license": "ISC"
+}
