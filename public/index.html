@@ -6,12 +6,36 @@
   <title>Maets | Game collection</title>
   <meta name="description" content="Maets keeps track of the games we own: platform, status, hours played and rating.">
   <meta name="theme-color" content="#0C0D10">
+  <script>
+    (() => {
+      let theme = null;
+      try {
+        theme = localStorage.getItem('maets-theme');
+      } catch {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F4EEE2' : '#0C0D10');
+    })();
+  </script>
   <link rel="icon" type="image/png" href="/img/favicon.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="preload" href="/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-glows">
+      <span class="glow glow-1"></span>
+      <span class="glow glow-2"></span>
+      <span class="glow glow-3"></span>
+      <span class="glow glow-4"></span>
+    </div>
+    <canvas class="ambient-pixels" id="ambient-pixels"></canvas>
+  </div>
+
   <a class="skip-link" href="#library">Skip to library</a>
 
   <header class="topbar">
@@ -20,17 +44,62 @@
         <img src="/img/logo-96.png" alt="" width="40" height="40">
         <span>Maets</span>
       </a>
-      <button class="btn btn-primary" type="button" id="open-add">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
-        Add game
-      </button>
+      <div class="topbar-actions">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch color theme">
+          <svg class="theme-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <g class="icon-sun">
+              <circle cx="10" cy="10" r="3.4"/>
+              <path d="M10 2.2v1.7M10 16.1v1.7M2.2 10h1.7M16.1 10h1.7M4.5 4.5l1.2 1.2M14.3 14.3l1.2 1.2M15.5 4.5l-1.2 1.2M5.7 14.3l-1.2 1.2"/>
+            </g>
+            <path class="icon-moon" d="M15.6 12.7A6.1 6.1 0 0 1 7.3 4.4a6.2 6.2 0 1 0 8.3 8.3Z"/>
+          </svg>
+        </button>
+        <button class="btn btn-primary" type="button" id="open-add">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+          Add game
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container page-main">
     <section class="intro">
-      <h1>Game collection</h1>
-      <p class="summary" id="summary">Loading the collection…</p>
+      <div class="intro-head">
+        <div class="intro-copy">
+          <h1>Game collection</h1>
+          <p class="intro-note" id="summary">Shared team catalog across PC and consoles.</p>
+        </div>
+        <button class="btn btn-pick" type="button" id="open-picker">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="13" height="13" rx="2.5"/>
+            <circle cx="7.4" cy="7.4" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="12.6" cy="7.4" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="10" cy="10" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="7.4" cy="12.6" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="12.6" cy="12.6" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+          What should I play?
+        </button>
+      </div>
+
+      <dl class="stats-grid" id="stats-grid" aria-label="Collection statistics">
+        <div class="stat-cell">
+          <dt>Total games</dt>
+          <dd id="stat-total">—</dd>
+        </div>
+        <div class="stat-cell">
+          <dt>Hours played</dt>
+          <dd id="stat-hours">—</dd>
+        </div>
+        <div class="stat-cell">
+          <dt>Completed</dt>
+          <dd id="stat-completed">—</dd>
+        </div>
+        <div class="stat-cell">
+          <dt>Average rating</dt>
+          <dd id="stat-rating">—</dd>
+        </div>
+      </dl>
     </section>
 
     <section class="now-playing" aria-labelledby="now-playing-title" id="now-playing-section" hidden>
@@ -45,25 +114,37 @@
       </div>
 
       <div class="filters">
-        <div class="platform-tabs" role="group" aria-label="Filter by platform" id="platform-tabs">
-          <button type="button" data-platform="" aria-pressed="true">All</button>
-          <button type="button" data-platform="PC" aria-pressed="false">PC</button>
-          <button type="button" data-platform="PlayStation 5" aria-pressed="false">PlayStation 5</button>
-          <button type="button" data-platform="Xbox Series X|S" aria-pressed="false">Xbox Series X|S</button>
-          <button type="button" data-platform="Nintendo Switch" aria-pressed="false">Switch</button>
-        </div>
-        <div class="filter-controls">
-          <label class="search-field" for="search-input">
-            <span class="visually-hidden">Search games</span>
-            <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="9" cy="9" r="5.5"/>
-              <path d="M13.2 13.2L17 17"/>
-            </svg>
-            <input id="search-input" type="search" autocomplete="off" placeholder="Search title, studio, genre…">
-            <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>
+        <div class="filters-row">
+          <div class="platform-tabs" role="group" aria-label="Filter by platform" id="platform-tabs">
+            <button type="button" data-platform="" aria-pressed="true">All</button>
+            <button type="button" data-platform="PC" aria-pressed="false">PC</button>
+            <button type="button" data-platform="PlayStation 5" aria-pressed="false">PlayStation 5</button>
+            <button type="button" data-platform="Xbox Series X|S" aria-pressed="false">Xbox Series X|S</button>
+            <button type="button" data-platform="Nintendo Switch" aria-pressed="false">Switch</button>
+          </div>
+          <div class="search-tools">
+            <button class="fav-filter-btn" id="favorite-filter" type="button" aria-pressed="false">
+              <svg class="gem" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 1.5l5.6 3.25v6.5L8 14.5l-5.6-3.25v-6.5z"/>
+                <path d="M8 1.5v4.2m0 4.6v4.2M2.4 4.75l3.6 2.1m4 2.3l3.6 2.1M13.6 4.75L10 6.85m-4 2.3l-3.6 2.1" class="gem-facets"/>
+              </svg>
+              Favorites
             </button>
-          </label>
+            <label class="search-field" for="search-input">
+              <span class="visually-hidden">Search games</span>
+              <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5"/>
+                <path d="M13.2 13.2L17 17"/>
+              </svg>
+              <input id="search-input" type="search" autocomplete="off" placeholder="Search title, studio, genre…">
+              <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>
+              </button>
+            </label>
+          </div>
+        </div>
+
+        <div class="filters-meta">
           <div class="filter-selects">
             <label class="select-field">
               <span>Genre</span>
@@ -81,7 +162,17 @@
                 <option value="dropped">Dropped</option>
               </select>
             </label>
+            <label class="select-field">
+              <span>Sort</span>
+              <select id="sort-filter">
+                <option value="newest">Recently added</option>
+                <option value="title">Title (A–Z)</option>
+                <option value="rating">Highest rated</option>
+                <option value="hours">Most played</option>
+              </select>
+            </label>
           </div>
+          <button class="reset-filters-btn" id="filters-reset" type="button" hidden>Reset filters</button>
         </div>
       </div>
 
@@ -106,11 +197,21 @@
     </div>
   </footer>
 
-  <dialog class="dialog details-dialog" id="details-dialog" aria-labelledby="details-title">
+  <dialog class="dialog details-dialog" id="details-dialog" tabindex="-1" aria-labelledby="details-title">
     <button class="icon-btn dialog-close" type="button" data-close aria-label="Close">
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
     </button>
     <div id="details-body"></div>
+  </dialog>
+
+  <dialog class="dialog picker-dialog" id="picker-dialog" tabindex="-1" aria-labelledby="picker-title">
+    <button class="icon-btn dialog-close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <h2 id="picker-title">Backlog recommendation</h2>
+    <p class="picker-sub" id="picker-sub">Picking a random unplayed game from your backlog.</p>
+    <div class="picker-stage" id="picker-stage"></div>
+    <div class="picker-actions" id="picker-actions"></div>
   </dialog>
 
   <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
@@ -123,7 +224,7 @@
       <div class="form-grid">
         <label class="field field-wide">
           <span>Title</span>
-          <input name="title" type="text" autocomplete="off" placeholder="e.g. Metaphor: ReFantazio">
+          <input name="title" type="text" autocomplete="off" autofocus placeholder="e.g. Metaphor: ReFantazio">
         </label>
         <label class="field">
           <span>Developer</span>
@@ -136,7 +237,7 @@
         <label class="field">
           <span>Platform</span>
           <select name="platform">
-            <option value="">Choose a platform</option>
+            <option value="">Select platform</option>
             <option>PC</option>
             <option>PlayStation 5</option>
             <option>Xbox Series X|S</option>

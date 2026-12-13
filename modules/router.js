@@ -5,6 +5,19 @@ import { serveStatic, sendNotFoundPage } from './static.js';
 
 const FILTER_FIELDS = ['platform', 'genre', 'status'];
 
+function compareGames(a, b, sort) {
+  if (sort === 'title') {
+    return a.title.localeCompare(b.title);
+  }
+  if (sort === 'rating') {
+    return (b.rating ?? -1) - (a.rating ?? -1) || b.hoursPlayed - a.hoursPlayed || a.title.localeCompare(b.title);
+  }
+  if (sort === 'hours') {
+    return b.hoursPlayed - a.hoursPlayed || a.title.localeCompare(b.title);
+  }
+  return new Date(b.addedAt) - new Date(a.addedAt);
+}
+
 export async function handleRequest(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -49,6 +62,11 @@ async function listGames(searchParams, res) {
     });
   }
 
+  const favorite = searchParams.get('favorite')?.trim().toLowerCase();
+  if (favorite === 'true' || favorite === '1') {
+    games = games.filter((game) => game.favorite === true);
+  }
+
   const query = searchParams.get('q')?.trim().toLowerCase();
   if (query) {
     games = games.filter((game) =>
@@ -56,6 +74,11 @@ async function listGames(searchParams, res) {
       game.developer.toLowerCase().includes(query) ||
       game.genres.some((genre) => genre.toLowerCase().includes(query))
     );
+  }
+
+  const sort = searchParams.get('sort')?.trim().toLowerCase();
+  if (sort) {
+    games = [...games].sort((a, b) => compareGames(a, b, sort));
   }
 
   sendJson(res, 200, games);
