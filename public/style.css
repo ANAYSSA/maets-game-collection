@@ -576,6 +576,8 @@ select:hover {
 
 .np-cover.cover-fallback {
   padding: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   font-size: 11px;
 }
 
