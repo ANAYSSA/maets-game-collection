@@ -4,8 +4,10 @@ logs/*.log
 Thumbs.db
 *.zip
 *.pdf
+.vercel/
 .agents/
 .claude/
 .gemini/
 .taste-skill/
+submission/
 DEFENSE.md

@@ -671,14 +671,57 @@ select:hover {
 }
 
 .footer {
-  margin-top: 112px;
-  padding: 28px 0 40px;
+  margin-top: 96px;
+  padding: 40px 0 56px;
   border-top: 1px solid var(--line);
+  background: var(--surface);
 }
 
-.footer p {
+.footer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.footer-project {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.footer-group {
+  margin: 0;
+  color: var(--steel);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 22px 0 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+
+.team-list li {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.footer-credit {
   max-width: 70ch;
-  margin: 0 0 4px;
+  margin: 20px 0 0;
   color: var(--ink-3);
   font-size: 13px;
 }
@@ -957,6 +1000,10 @@ select:hover {
   .search-field {
     flex: 1 1 220px;
   }
+
+  .team-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 599px) {
@@ -1096,7 +1143,21 @@ select:hover {
   }
 
   .footer {
-    margin-top: 80px;
+    margin-top: 72px;
+    padding: 32px 0 44px;
+  }
+
+  .footer-project {
+    font-size: 18px;
+  }
+
+  .team-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .team-list li {
+    font-size: 16px;
   }
 }
 

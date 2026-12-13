@@ -1,8 +1,9 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const DATA_FILE = path.join(import.meta.dirname, '..', 'data', 'games.json');
+const SEED_FILE = path.join(import.meta.dirname, '..', 'data', 'games.json');
+const DATA_FILE = process.env.VERCEL ? path.join('/tmp', 'maets-games.json') : SEED_FILE;
 
 async function readGames() {
   let text;
@@ -11,6 +12,11 @@ async function readGames() {
     text = await readFile(DATA_FILE, 'utf8');
   } catch (err) {
     if (err.code === 'ENOENT') {
+      if (process.env.VERCEL) {
+        await copyFile(SEED_FILE, DATA_FILE);
+        text = await readFile(DATA_FILE, 'utf8');
+        return JSON.parse(text);
+      }
       await saveGames([]);
       return [];
     }
