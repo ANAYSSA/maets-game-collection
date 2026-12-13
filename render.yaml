@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: maets-game-collection
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/games
+    envVars:
+      - key: NODE_ENV
+        value: production
