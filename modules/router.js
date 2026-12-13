@@ -62,11 +62,6 @@ async function listGames(searchParams, res) {
     });
   }
 
-  const favorite = searchParams.get('favorite')?.trim().toLowerCase();
-  if (favorite === 'true' || favorite === '1') {
-    games = games.filter((game) => game.favorite === true);
-  }
-
   const query = searchParams.get('q')?.trim().toLowerCase();
   if (query) {
     games = games.filter((game) =>

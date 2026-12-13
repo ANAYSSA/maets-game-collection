@@ -24,18 +24,6 @@ const NOT_FOUND_PAGE = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Not Found | Maets</title>
   <meta name="theme-color" content="#0C0D10">
-  <script>
-    (() => {
-      let t = null;
-      try { t = localStorage.getItem('maets-theme'); } catch {}
-      if (t !== 'light' && t !== 'dark') {
-        t = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-      }
-      document.documentElement.dataset.theme = t;
-      document.documentElement.style.colorScheme = t;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#F4EEE2' : '#0C0D10');
-    })();
-  </script>
   <link rel="icon" href="/img/favicon.png">
   <link rel="stylesheet" href="/style.css">
 </head>

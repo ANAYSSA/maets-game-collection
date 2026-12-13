@@ -1,12 +1,4 @@
-const THEME_PALETTES = {
-  dark: ['#6D4AFF', '#1FB8A6', '#C2478F', '#9AA1AD'],
-  light: ['#2B2620', '#6F6557', '#8F4C38', '#4F6351', '#6D5B7B'],
-};
-
-const ALPHA_RANGE = {
-  dark: [0.16, 0.42],
-  light: [0.18, 0.38],
-};
+const PIXEL_COLORS = ['#6D4AFF', '#1FB8A6', '#C2478F', '#9AA1AD'];
 
 export function initAmbientPixels(canvas) {
   if (!canvas) return () => {};
@@ -24,41 +16,30 @@ export function initAmbientPixels(canvas) {
   let elapsed = 0;
   let resizeTimer;
 
-  function activeTheme() {
-    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  }
-
   function targetCount() {
     if (width < 600) return 14;
     if (width < 960) return 22;
-    return 34;
-  }
-
-  function pickColor(index, theme) {
-    const palette = THEME_PALETTES[theme];
-    return palette[index % palette.length];
+    return 32;
   }
 
   function createPixel(index, randomY) {
-    const [minA, maxA] = ALPHA_RANGE[activeTheme()];
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : height + Math.random() * 40,
-      size: Math.random() < 0.35 ? 4 : Math.random() < 0.7 ? 3 : 2,
-      speed: 7 + Math.random() * 13,
+      size: Math.random() < 0.35 ? 3 : 2,
+      speed: 7 + Math.random() * 12,
       drift: (Math.random() - 0.5) * 6,
       phase: Math.random() * Math.PI * 2,
       twinkle: 0.9 + Math.random() * 1.4,
-      baseAlpha: minA + Math.random() * (maxA - minA),
+      baseAlpha: 0.14 + Math.random() * 0.18,
       ox: 0,
       oy: 0,
-      colorIndex: index,
+      color: PIXEL_COLORS[index % PIXEL_COLORS.length],
     };
   }
 
   function populatePixels() {
-    const count = targetCount();
-    pixels = Array.from({ length: count }, (_, index) => createPixel(index, true));
+    pixels = Array.from({ length: targetCount() }, (_, index) => createPixel(index, true));
   }
 
   function resize() {
@@ -82,7 +63,6 @@ export function initAmbientPixels(canvas) {
   }
 
   function drawFrame(dt) {
-    const theme = activeTheme();
     elapsed += dt;
     ctx.clearRect(0, 0, width, height);
 
@@ -94,7 +74,7 @@ export function initAmbientPixels(canvas) {
         p.x += p.drift * dt + Math.sin(elapsed * 0.45 + p.phase) * 3.5 * dt;
 
         if (p.y < -12) {
-          pixels[i] = createPixel(p.colorIndex, false);
+          pixels[i] = createPixel(i, false);
           continue;
         }
         if (p.x < -12) p.x = width + 8;
@@ -121,7 +101,7 @@ export function initAmbientPixels(canvas) {
 
       const flicker = 0.55 + 0.45 * Math.sin(elapsed * p.twinkle + p.phase);
       ctx.globalAlpha = p.baseAlpha * flicker;
-      ctx.fillStyle = pickColor(p.colorIndex, theme);
+      ctx.fillStyle = p.color;
       ctx.fillRect(Math.round(p.x + p.ox), Math.round(p.y + p.oy), p.size, p.size);
     }
 
@@ -184,23 +164,12 @@ export function initAmbientPixels(canvas) {
     resizeTimer = setTimeout(resize, 120);
   }
 
-  function refreshTheme() {
-    const [minA, maxA] = ALPHA_RANGE[activeTheme()];
-    for (const p of pixels) {
-      p.baseAlpha = minA + Math.random() * (maxA - minA);
-    }
-    if (motionQuery.matches || !rafId) {
-      drawFrame(0);
-    }
-  }
-
   resize();
   start();
 
   window.addEventListener('pointermove', handlePointerMove, { passive: true });
   window.addEventListener('pointerleave', handlePointerLeave);
   window.addEventListener('resize', handleResize);
-  window.addEventListener('maets:themechange', refreshTheme);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   motionQuery.addEventListener('change', handleMotionChange);
 
@@ -210,7 +179,6 @@ export function initAmbientPixels(canvas) {
     window.removeEventListener('pointermove', handlePointerMove);
     window.removeEventListener('pointerleave', handlePointerLeave);
     window.removeEventListener('resize', handleResize);
-    window.removeEventListener('maets:themechange', refreshTheme);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     motionQuery.removeEventListener('change', handleMotionChange);
   };

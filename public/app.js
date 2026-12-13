@@ -10,16 +10,14 @@ const statCompleted = document.querySelector('#stat-completed');
 const statRating = document.querySelector('#stat-rating');
 const nowPlayingSection = document.querySelector('#now-playing-section');
 const nowPlayingList = document.querySelector('#now-playing');
+const librarySection = document.querySelector('#library');
 const platformTabs = document.querySelector('#platform-tabs');
-const favoriteFilter = document.querySelector('#favorite-filter');
 const searchInput = document.querySelector('#search-input');
 const searchClear = document.querySelector('#search-clear');
 const genreFilter = document.querySelector('#genre-filter');
 const statusFilter = document.querySelector('#status-filter');
 const sortFilter = document.querySelector('#sort-filter');
 const filtersReset = document.querySelector('#filters-reset');
-const themeToggle = document.querySelector('#theme-toggle');
-const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 const detailsDialog = document.querySelector('#details-dialog');
 const detailsBody = document.querySelector('#details-body');
 const openPickerButton = document.querySelector('#open-picker');
@@ -33,7 +31,7 @@ const formError = document.querySelector('#form-error');
 const addSubmit = document.querySelector('#add-submit');
 const toast = document.querySelector('#toast');
 
-const filters = { q: '', platform: '', genre: '', status: '', favorite: '', sort: 'newest' };
+const filters = { q: '', platform: '', genre: '', status: '', sort: 'newest' };
 let collectionGames = [];
 let totalGames = 0;
 let lastPickedId = null;
@@ -41,10 +39,8 @@ let searchTimer;
 let rollTimer;
 let libraryController;
 
-const THEME_STORAGE_KEY = 'maets-theme';
-const THEME_BG = { dark: '#0C0D10', light: '#F4EEE2' };
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-const systemLightQuery = window.matchMedia('(prefers-color-scheme: light)');
+const finePointerQuery = window.matchMedia('(pointer: fine)');
 
 const STATUS_LABELS = {
   playing: 'Playing',
@@ -57,36 +53,6 @@ const GEM_ICON = `<svg class="gem" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M8 1.5l5.6 3.25v6.5L8 14.5l-5.6-3.25v-6.5z"/>
   <path d="M8 1.5v4.2m0 4.6v4.2M2.4 4.75l3.6 2.1m4 2.3l3.6 2.1M13.6 4.75L10 6.85m-4 2.3l-3.6 2.1" class="gem-facets"/>
 </svg>`;
-
-function readStoredTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === 'light' || saved === 'dark' ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveTheme(theme) {
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch {}
-}
-
-function applyTheme(theme, persist = false) {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', THEME_BG[theme]);
-  }
-  const nextLabel = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
-  themeToggle.setAttribute('aria-label', nextLabel);
-  themeToggle.setAttribute('title', nextLabel);
-  if (persist) {
-    saveTheme(theme);
-  }
-  window.dispatchEvent(new CustomEvent('maets:themechange', { detail: { theme } }));
-}
 
 function escapeHtml(value) {
   return String(value)
@@ -103,6 +69,16 @@ function formatHours(hours) {
 
 function sortNewestFirst(games) {
   return [...games].sort((a, b) => new Date(b.addedAt) - new Date(a.addedAt));
+}
+
+function hasActiveFilters() {
+  return Boolean(
+    filters.q ||
+    filters.platform ||
+    filters.genre ||
+    filters.status ||
+    filters.sort !== 'newest'
+  );
 }
 
 async function fetchGames(params = {}, signal) {
@@ -185,7 +161,7 @@ function renderSummary(games) {
   statHours.textContent = formatHours(Math.round(hours * 10) / 10);
   statCompleted.textContent = String(completed);
   statRating.textContent = avg === null ? '—' : `${avg} / 10`;
-  summary.textContent = `Shared team catalog across PC and consoles.`;
+  summary.textContent = 'Shared team catalog across PC and consoles.';
 }
 
 function renderNowPlaying(games) {
@@ -224,6 +200,10 @@ function showGridMessage(text, actionLabel, onAction) {
   gridMessage.hidden = false;
 }
 
+function updateResetButton() {
+  filtersReset.hidden = !hasActiveFilters();
+}
+
 async function loadCollection() {
   try {
     const allGames = await fetchGames();
@@ -232,7 +212,13 @@ async function loadCollection() {
     renderSummary(allGames);
     renderNowPlaying(allGames);
     renderGenreOptions(allGames);
-    await loadLibrary();
+    updateResetButton();
+
+    if (hasActiveFilters()) {
+      await loadLibrary();
+    } else {
+      renderGrid(sortNewestFirst(allGames));
+    }
   } catch (err) {
     summary.textContent = 'The collection could not be loaded.';
     statTotal.textContent = '—';
@@ -242,18 +228,6 @@ async function loadCollection() {
     grid.innerHTML = '';
     showGridMessage(`${err.message}. Check that the server is running.`, 'Try again', loadCollection);
   }
-}
-
-function updateResetButton() {
-  const active = Boolean(
-    filters.q ||
-    filters.platform ||
-    filters.genre ||
-    filters.status ||
-    filters.favorite ||
-    filters.sort !== 'newest'
-  );
-  filtersReset.hidden = !active;
 }
 
 async function loadLibrary() {
@@ -281,14 +255,12 @@ function clearFilters() {
   filters.platform = '';
   filters.genre = '';
   filters.status = '';
-  filters.favorite = '';
   filters.sort = 'newest';
   searchInput.value = '';
   searchClear.hidden = true;
   genreFilter.value = '';
   statusFilter.value = '';
   sortFilter.value = 'newest';
-  favoriteFilter.setAttribute('aria-pressed', 'false');
   updatePlatformTabs();
   loadLibrary();
 }
@@ -326,8 +298,7 @@ function renderPickerEmpty() {
     <button class="btn btn-primary" type="button" id="picker-add">Add a game</button>`;
   pickerActions.querySelector('#picker-add').addEventListener('click', () => {
     pickerDialog.close();
-    formError.hidden = true;
-    addDialog.showModal();
+    openAddDialog();
   });
 }
 
@@ -436,6 +407,16 @@ async function openDetails(id) {
   handleBrokenCovers(detailsBody);
 }
 
+function openAddDialog() {
+  formError.hidden = true;
+  addDialog.showModal();
+  if (finePointerQuery.matches) {
+    addForm.elements.title.focus();
+  } else {
+    addDialog.focus({ preventScroll: true });
+  }
+}
+
 function readForm() {
   const form = new FormData(addForm);
   const toNumber = (value) => (value.trim() === '' ? undefined : Number(value));
@@ -495,33 +476,13 @@ function showToast(text) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
 }
 
-applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 initAmbientPixels(document.querySelector('#ambient-pixels'));
-
-themeToggle.addEventListener('click', () => {
-  const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  applyTheme(current === 'light' ? 'dark' : 'light', true);
-});
-
-systemLightQuery.addEventListener('change', (event) => {
-  if (!readStoredTheme()) {
-    applyTheme(event.matches ? 'light' : 'dark');
-  }
-});
 
 platformTabs.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   filters.platform = button.dataset.platform;
   updatePlatformTabs();
-  loadLibrary();
-});
-
-favoriteFilter.addEventListener('click', () => {
-  const active = favoriteFilter.getAttribute('aria-pressed') === 'true';
-  const next = !active;
-  favoriteFilter.setAttribute('aria-pressed', String(next));
-  filters.favorite = next ? 'true' : '';
   loadLibrary();
 });
 
@@ -532,6 +493,17 @@ searchInput.addEventListener('input', () => {
     filters.q = searchInput.value.trim();
     loadLibrary();
   }, 180);
+});
+
+searchInput.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  clearTimeout(searchTimer);
+  filters.q = searchInput.value.trim();
+  loadLibrary();
+  librarySection.scrollIntoView({ behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start' });
+  if (!finePointerQuery.matches) {
+    searchInput.blur();
+  }
 });
 
 searchClear.addEventListener('click', () => {
@@ -578,12 +550,7 @@ document.addEventListener('click', (event) => {
   if (closeButton) closeButton.closest('dialog').close();
 });
 
-document.querySelector('#open-add').addEventListener('click', () => {
-  formError.hidden = true;
-  addDialog.showModal();
-  addForm.elements.title.focus();
-});
-
+document.querySelector('#open-add').addEventListener('click', openAddDialog);
 addForm.addEventListener('submit', submitGame);
 
 loadCollection();

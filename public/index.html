@@ -6,20 +6,6 @@
   <title>Maets | Game collection</title>
   <meta name="description" content="Maets keeps track of the games we own: platform, status, hours played and rating.">
   <meta name="theme-color" content="#0C0D10">
-  <script>
-    (() => {
-      let theme = null;
-      try {
-        theme = localStorage.getItem('maets-theme');
-      } catch {}
-      if (theme !== 'light' && theme !== 'dark') {
-        theme = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-      }
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F4EEE2' : '#0C0D10');
-    })();
-  </script>
   <link rel="icon" type="image/png" href="/img/favicon.png">
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="preload" href="/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
@@ -42,23 +28,25 @@
     <div class="container topbar-inner">
       <a class="brand" href="/">
         <img src="/img/logo-96.png" alt="" width="40" height="40">
-        <span>Maets</span>
+        <span translate="no">Maets</span>
       </a>
-      <div class="topbar-actions">
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch color theme">
-          <svg class="theme-icon" viewBox="0 0 20 20" aria-hidden="true">
-            <g class="icon-sun">
-              <circle cx="10" cy="10" r="3.4"/>
-              <path d="M10 2.2v1.7M10 16.1v1.7M2.2 10h1.7M16.1 10h1.7M4.5 4.5l1.2 1.2M14.3 14.3l1.2 1.2M15.5 4.5l-1.2 1.2M5.7 14.3l-1.2 1.2"/>
-            </g>
-            <path class="icon-moon" d="M15.6 12.7A6.1 6.1 0 0 1 7.3 4.4a6.2 6.2 0 1 0 8.3 8.3Z"/>
-          </svg>
+
+      <label class="search-field" for="search-input">
+        <span class="visually-hidden">Search games</span>
+        <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5"/>
+          <path d="M13.2 13.2L17 17"/>
+        </svg>
+        <input id="search-input" type="search" autocomplete="off" placeholder="Search title, studio, genre…">
+        <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>
         </button>
-        <button class="btn btn-primary" type="button" id="open-add">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
-          Add game
-        </button>
-      </div>
+      </label>
+
+      <button class="btn btn-primary" type="button" id="open-add">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        Add game
+      </button>
     </div>
   </header>
 
@@ -114,34 +102,12 @@
       </div>
 
       <div class="filters">
-        <div class="filters-row">
-          <div class="platform-tabs" role="group" aria-label="Filter by platform" id="platform-tabs">
-            <button type="button" data-platform="" aria-pressed="true">All</button>
-            <button type="button" data-platform="PC" aria-pressed="false">PC</button>
-            <button type="button" data-platform="PlayStation 5" aria-pressed="false">PlayStation 5</button>
-            <button type="button" data-platform="Xbox Series X|S" aria-pressed="false">Xbox Series X|S</button>
-            <button type="button" data-platform="Nintendo Switch" aria-pressed="false">Switch</button>
-          </div>
-          <div class="search-tools">
-            <button class="fav-filter-btn" id="favorite-filter" type="button" aria-pressed="false">
-              <svg class="gem" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 1.5l5.6 3.25v6.5L8 14.5l-5.6-3.25v-6.5z"/>
-                <path d="M8 1.5v4.2m0 4.6v4.2M2.4 4.75l3.6 2.1m4 2.3l3.6 2.1M13.6 4.75L10 6.85m-4 2.3l-3.6 2.1" class="gem-facets"/>
-              </svg>
-              Favorites
-            </button>
-            <label class="search-field" for="search-input">
-              <span class="visually-hidden">Search games</span>
-              <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
-                <circle cx="9" cy="9" r="5.5"/>
-                <path d="M13.2 13.2L17 17"/>
-              </svg>
-              <input id="search-input" type="search" autocomplete="off" placeholder="Search title, studio, genre…">
-              <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>
-              </button>
-            </label>
-          </div>
+        <div class="platform-tabs" role="group" aria-label="Filter by platform" id="platform-tabs">
+          <button type="button" data-platform="" aria-pressed="true">All</button>
+          <button type="button" data-platform="PC" aria-pressed="false">PC</button>
+          <button type="button" data-platform="PlayStation 5" aria-pressed="false">PlayStation 5</button>
+          <button type="button" data-platform="Xbox Series X|S" aria-pressed="false">Xbox Series X|S</button>
+          <button type="button" data-platform="Nintendo Switch" aria-pressed="false">Switch</button>
         </div>
 
         <div class="filters-meta">
@@ -184,7 +150,7 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-head">
-        <p class="footer-project">Maets — №24 Video Game Collection</p>
+        <p class="footer-project"><span translate="no">Maets</span> — №24 Video Game Collection</p>
         <p class="footer-group">Group SE-2507</p>
       </div>
       <ul class="team-list" aria-label="Team members">
@@ -193,7 +159,7 @@
         <li>Mukhammad Makhan</li>
         <li>Aidos Zholmyrzaev</li>
       </ul>
-      <p class="footer-credit">Cover art belongs to the games' publishers and comes from their Steam store pages.</p>
+      <p class="footer-credit">Cover art belongs to the games’ publishers and comes from their Steam store pages.</p>
     </div>
   </footer>
 
@@ -214,7 +180,7 @@
     <div class="picker-actions" id="picker-actions"></div>
   </dialog>
 
-  <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
+  <dialog class="dialog add-dialog" id="add-dialog" tabindex="-1" aria-labelledby="add-title">
     <button class="icon-btn dialog-close" type="button" data-close aria-label="Close">
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
     </button>
@@ -224,11 +190,11 @@
       <div class="form-grid">
         <label class="field field-wide">
           <span>Title</span>
-          <input name="title" type="text" autocomplete="off" autofocus placeholder="e.g. Metaphor: ReFantazio">
+          <input name="title" type="text" autocomplete="off" placeholder="e.g. Metaphor: ReFantazio…">
         </label>
         <label class="field">
           <span>Developer</span>
-          <input name="developer" type="text" autocomplete="off" placeholder="e.g. Atlus">
+          <input name="developer" type="text" autocomplete="off" placeholder="e.g. Atlus…">
         </label>
         <label class="field">
           <span>Release year</span>
@@ -255,7 +221,7 @@
         </label>
         <label class="field field-wide">
           <span>Genres <small>comma separated, up to 5</small></span>
-          <input name="genres" type="text" autocomplete="off" placeholder="RPG, Turn-based">
+          <input name="genres" type="text" autocomplete="off" placeholder="RPG, Turn-based…">
         </label>
         <label class="field">
           <span>Hours played</span>
