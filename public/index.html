@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maets | Game collection</title>
+  <meta name="description" content="Maets keeps track of the games we own: platform, status, hours played and rating.">
+  <meta name="theme-color" content="#0C0D10">
+  <link rel="icon" type="image/png" href="/img/favicon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#library">Skip to library</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <img src="/img/logo-96.png" alt="" width="40" height="40">
+        <span>Maets</span>
+      </a>
+      <button class="btn btn-primary" type="button" id="open-add">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+        Add game
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro">
+      <h1>Game collection</h1>
+      <p class="summary" id="summary">Loading the collection…</p>
+    </section>
+
+    <section class="now-playing" aria-labelledby="now-playing-title" id="now-playing-section" hidden>
+      <h2 id="now-playing-title">Now playing</h2>
+      <ul class="np-list" id="now-playing"></ul>
+    </section>
+
+    <section class="library" id="library" aria-labelledby="library-title">
+      <div class="library-head">
+        <h2 id="library-title">Library</h2>
+        <p class="result-count" id="result-count" aria-live="polite"></p>
+      </div>
+
+      <div class="filters">
+        <div class="platform-tabs" role="group" aria-label="Filter by platform" id="platform-tabs">
+          <button type="button" data-platform="" aria-pressed="true">All</button>
+          <button type="button" data-platform="PC" aria-pressed="false">PC</button>
+          <button type="button" data-platform="PlayStation 5" aria-pressed="false">PlayStation 5</button>
+          <button type="button" data-platform="Xbox Series X|S" aria-pressed="false">Xbox Series X|S</button>
+          <button type="button" data-platform="Nintendo Switch" aria-pressed="false">Switch</button>
+        </div>
+        <div class="filter-controls">
+          <label class="search-field" for="search-input">
+            <span class="visually-hidden">Search games</span>
+            <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5"/>
+              <path d="M13.2 13.2L17 17"/>
+            </svg>
+            <input id="search-input" type="search" autocomplete="off" placeholder="Search title, studio, genre…">
+            <button class="search-clear" id="search-clear" type="button" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>
+            </button>
+          </label>
+          <div class="filter-selects">
+            <label class="select-field">
+              <span>Genre</span>
+              <select id="genre-filter">
+                <option value="">Any</option>
+              </select>
+            </label>
+            <label class="select-field">
+              <span>Status</span>
+              <select id="status-filter">
+                <option value="">Any</option>
+                <option value="playing">Playing</option>
+                <option value="completed">Completed</option>
+                <option value="backlog">Backlog</option>
+                <option value="dropped">Dropped</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <ul class="game-grid" id="game-grid"></ul>
+      <div class="grid-message" id="grid-message" hidden></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>Maets is Assignment 1 for Web Technologies 2 (SE-2507) by Arnur Marat, Anuar Muratbay, Mukhammad Makhan and Aidos Zholmyrzaev.</p>
+      <p>Cover art belongs to the games' publishers and comes from their Steam store pages.</p>
+    </div>
+  </footer>
+
+  <dialog class="dialog details-dialog" id="details-dialog" aria-labelledby="details-title">
+    <button class="icon-btn dialog-close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <div id="details-body"></div>
+  </dialog>
+
+  <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
+    <button class="icon-btn dialog-close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <h2 id="add-title">Add a game</h2>
+
+    <form id="add-form" novalidate>
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span>Title</span>
+          <input name="title" type="text" autocomplete="off" placeholder="e.g. Metaphor: ReFantazio">
+        </label>
+        <label class="field">
+          <span>Developer</span>
+          <input name="developer" type="text" autocomplete="off" placeholder="e.g. Atlus">
+        </label>
+        <label class="field">
+          <span>Release year</span>
+          <input name="releaseYear" type="number" inputmode="numeric" placeholder="2024">
+        </label>
+        <label class="field">
+          <span>Platform</span>
+          <select name="platform">
+            <option value="">Choose a platform</option>
+            <option>PC</option>
+            <option>PlayStation 5</option>
+            <option>Xbox Series X|S</option>
+            <option>Nintendo Switch</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="status">
+            <option value="backlog">Backlog</option>
+            <option value="playing">Playing</option>
+            <option value="completed">Completed</option>
+            <option value="dropped">Dropped</option>
+          </select>
+        </label>
+        <label class="field field-wide">
+          <span>Genres <small>comma separated, up to 5</small></span>
+          <input name="genres" type="text" autocomplete="off" placeholder="RPG, Turn-based">
+        </label>
+        <label class="field">
+          <span>Hours played</span>
+          <input name="hoursPlayed" type="number" inputmode="decimal" step="0.5" placeholder="0">
+        </label>
+        <label class="field">
+          <span>Rating</span>
+          <select name="rating">
+            <option value="">Not rated</option>
+            <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+            <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+          </select>
+        </label>
+        <label class="field field-wide">
+          <span>Cover image link <small>optional</small></span>
+          <input name="cover" type="url" autocomplete="off" placeholder="https://…">
+        </label>
+        <label class="check-field field-wide">
+          <input name="favorite" type="checkbox">
+          <span>Mark as favorite</span>
+        </label>
+      </div>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit" id="add-submit">Add to collection</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
