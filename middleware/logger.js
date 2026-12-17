@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -9,18 +10,22 @@ if (!IS_VERCEL) {
   await mkdir(LOG_DIR, { recursive: true });
 }
 
-export function logRequest(req, res) {
+export function logger(req, res, next) {
   const start = Date.now();
+  req.requestId = randomUUID().slice(0, 8);
+  res.setHeader('X-Request-Id', req.requestId);
 
   res.on('finish', () => {
     const time = new Date().toISOString();
-    const line = `[${time}] ${req.method} ${req.url} ${res.statusCode} ${Date.now() - start}ms`;
+    const line = `[${time}] [${req.requestId}] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`;
 
     console.log(line);
     if (!IS_VERCEL) {
-      appendFile(LOG_FILE, line + '\n').catch((err) => {
+      appendFile(LOG_FILE, `${line}\n`).catch((err) => {
         console.error('Could not write to requests.log:', err.message);
       });
     }
   });
+
+  next();
 }

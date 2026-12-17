@@ -1,5 +1,7 @@
 import { initAmbientPixels } from '/ambient.js';
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 const grid = document.querySelector('#game-grid');
 const gridMessage = document.querySelector('#grid-message');
 const resultCount = document.querySelector('#result-count');
@@ -17,7 +19,15 @@ const searchClear = document.querySelector('#search-clear');
 const genreFilter = document.querySelector('#genre-filter');
 const statusFilter = document.querySelector('#status-filter');
 const sortFilter = document.querySelector('#sort-filter');
+const orderFilter = document.querySelector('#order-filter');
 const filtersReset = document.querySelector('#filters-reset');
+const paginationBar = document.querySelector('#pagination-bar');
+const limitFilter = document.querySelector('#limit-filter');
+const paginationRange = document.querySelector('#pagination-range');
+const pagePrev = document.querySelector('#page-prev');
+const pageInfo = document.querySelector('#page-info');
+const pageNext = document.querySelector('#page-next');
+
 const detailsDialog = document.querySelector('#details-dialog');
 const detailsBody = document.querySelector('#details-body');
 const openPickerButton = document.querySelector('#open-picker');
@@ -25,18 +35,39 @@ const pickerDialog = document.querySelector('#picker-dialog');
 const pickerSub = document.querySelector('#picker-sub');
 const pickerStage = document.querySelector('#picker-stage');
 const pickerActions = document.querySelector('#picker-actions');
+
 const addDialog = document.querySelector('#add-dialog');
+const addTitle = document.querySelector('#add-title');
 const addForm = document.querySelector('#add-form');
 const formError = document.querySelector('#form-error');
 const addSubmit = document.querySelector('#add-submit');
+
+const deleteDialog = document.querySelector('#delete-dialog');
+const deleteMessage = document.querySelector('#delete-message');
+const deleteError = document.querySelector('#delete-error');
+const confirmDeleteButton = document.querySelector('#confirm-delete');
+
 const toast = document.querySelector('#toast');
 
-const filters = { q: '', platform: '', genre: '', status: '', sort: 'newest' };
-let collectionGames = [];
-let totalGames = 0;
+const queryState = {
+  search: '',
+  platform: '',
+  genre: '',
+  status: '',
+  sort: 'addedAt',
+  order: 'desc',
+  page: 1,
+  limit: 8,
+};
+
+let totalCollectionGames = 0;
+let backlogGames = [];
 let lastPickedId = null;
+let editingGameId = null;
+let pendingDeleteGame = null;
 let searchTimer;
 let rollTimer;
+let toastTimer;
 let libraryController;
 
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -49,185 +80,290 @@ const STATUS_LABELS = {
   dropped: 'Dropped',
 };
 
-const GEM_ICON = `<svg class="gem" viewBox="0 0 16 16" aria-hidden="true">
-  <path d="M8 1.5l5.6 3.25v6.5L8 14.5l-5.6-3.25v-6.5z"/>
-  <path d="M8 1.5v4.2m0 4.6v4.2M2.4 4.75l3.6 2.1m4 2.3l3.6 2.1M13.6 4.75L10 6.85m-4 2.3l-3.6 2.1" class="gem-facets"/>
-</svg>`;
+function el(tag, options = {}, children = []) {
+  const node = document.createElement(tag);
+  if (options.className) node.className = options.className;
+  if (options.id) node.id = options.id;
+  if (options.text !== undefined) node.textContent = options.text;
+  if (options.attrs) {
+    for (const [key, value] of Object.entries(options.attrs)) {
+      if (value !== undefined && value !== null) {
+        node.setAttribute(key, String(value));
+      }
+    }
+  }
+  for (const child of children) {
+    if (child !== null && child !== undefined && child !== false) {
+      node.append(typeof child === 'string' ? document.createTextNode(child) : child);
+    }
+  }
+  return node;
+}
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+function createGemIcon() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'gem');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const outer = document.createElementNS(SVG_NS, 'path');
+  outer.setAttribute('d', 'M8 1.5l5.6 3.25v6.5L8 14.5l-5.6-3.25v-6.5z');
+
+  const facets = document.createElementNS(SVG_NS, 'path');
+  facets.setAttribute('class', 'gem-facets');
+  facets.setAttribute('d', 'M8 1.5v4.2m0 4.6v4.2M2.4 4.75l3.6 2.1m4 2.3l3.6 2.1M13.6 4.75L10 6.85m-4 2.3l-3.6 2.1');
+
+  svg.append(outer, facets);
+  return svg;
 }
 
 function formatHours(hours) {
   return `${Number(hours).toLocaleString('en-US')} h`;
 }
 
-function sortNewestFirst(games) {
-  return [...games].sort((a, b) => new Date(b.addedAt) - new Date(a.addedAt));
+function createFallbackCover(title, className) {
+  return el('span', { className: `${className} cover-fallback`, text: title });
+}
+
+function createCoverElement(game, className) {
+  if (!game.cover) {
+    return createFallbackCover(game.title, className);
+  }
+
+  const img = el('img', {
+    className,
+    attrs: {
+      src: game.cover,
+      alt: '',
+      width: '400',
+      height: '600',
+      loading: 'lazy',
+    },
+  });
+
+  img.addEventListener(
+    'error',
+    () => {
+      img.replaceWith(createFallbackCover(game.title, className));
+    },
+    { once: true }
+  );
+
+  return img;
 }
 
 function hasActiveFilters() {
   return Boolean(
-    filters.q ||
-    filters.platform ||
-    filters.genre ||
-    filters.status ||
-    filters.sort !== 'newest'
+    queryState.search ||
+    queryState.platform ||
+    queryState.genre ||
+    queryState.status ||
+    queryState.sort !== 'addedAt' ||
+    queryState.order !== 'desc'
   );
-}
-
-async function fetchGames(params = {}, signal) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value) query.set(key, value);
-  }
-
-  const response = await fetch(`/api/games?${query}`, { signal });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.error || `Server responded with ${response.status}`);
-  }
-  return response.json();
-}
-
-function coverMarkup(game, className) {
-  if (!game.cover) {
-    return fallbackCover(game, className);
-  }
-  return `<img class="${className}" src="${escapeHtml(game.cover)}" alt="" width="400" height="600" loading="lazy" data-title="${escapeHtml(game.title)}">`;
-}
-
-function fallbackCover(game, className) {
-  return `<span class="${className} cover-fallback">${escapeHtml(game.title)}</span>`;
-}
-
-// Broken cover links get swapped for a text cover instead of the browser's broken image icon.
-function handleBrokenCovers(container) {
-  container.querySelectorAll('img[data-title]').forEach((img) => {
-    img.addEventListener('error', () => {
-      img.outerHTML = fallbackCover({ title: img.dataset.title }, img.className);
-    }, { once: true });
-  });
-}
-
-function gameCard(game) {
-  const rating = game.rating === null ? '' : `<span class="rating">${game.rating}<small>/10</small></span>`;
-
-  return `
-    <li>
-      <button class="game-card" type="button" data-id="${escapeHtml(game.id)}">
-        <span class="cover-frame">
-          ${coverMarkup(game, 'cover')}
-          ${game.favorite ? `<span class="fav-badge" title="Favorite">${GEM_ICON}<span class="visually-hidden">Favorite</span></span>` : ''}
-        </span>
-        <span class="card-title">${escapeHtml(game.title)}</span>
-        <span class="card-meta">${escapeHtml(game.platform)}, ${formatHours(game.hoursPlayed)}</span>
-        <span class="card-foot">
-          <span class="status status-${escapeHtml(game.status)}">${STATUS_LABELS[game.status] || escapeHtml(game.status)}</span>
-          ${rating}
-        </span>
-      </button>
-    </li>`;
-}
-
-function nowPlayingCard(game) {
-  return `
-    <li>
-      <button class="np-card" type="button" data-id="${escapeHtml(game.id)}">
-        ${coverMarkup(game, 'np-cover')}
-        <span class="np-text">
-          <span class="np-title">${escapeHtml(game.title)}</span>
-          <span class="np-meta">${escapeHtml(game.developer)}</span>
-          <span class="np-hours"><strong>${formatHours(game.hoursPlayed)}</strong> on ${escapeHtml(game.platform)}</span>
-        </span>
-      </button>
-    </li>`;
-}
-
-function renderSummary(games) {
-  const completed = games.filter((game) => game.status === 'completed').length;
-  const hours = games.reduce((sum, game) => sum + game.hoursPlayed, 0);
-  const rated = games.filter((game) => game.rating !== null);
-  const avg = rated.length > 0
-    ? (rated.reduce((sum, game) => sum + game.rating, 0) / rated.length).toFixed(1)
-    : null;
-
-  statTotal.textContent = String(games.length);
-  statHours.textContent = formatHours(Math.round(hours * 10) / 10);
-  statCompleted.textContent = String(completed);
-  statRating.textContent = avg === null ? '—' : `${avg} / 10`;
-  summary.textContent = 'Shared team catalog across PC and consoles.';
-}
-
-function renderNowPlaying(games) {
-  const playing = sortNewestFirst(games.filter((game) => game.status === 'playing'));
-  nowPlayingSection.hidden = playing.length === 0;
-  nowPlayingList.innerHTML = playing.map(nowPlayingCard).join('');
-  handleBrokenCovers(nowPlayingList);
-}
-
-function renderGenreOptions(games) {
-  const genres = [...new Set(games.flatMap((game) => game.genres))].sort();
-  const current = genreFilter.value;
-
-  genreFilter.innerHTML = '<option value="">Any</option>' +
-    genres.map((genre) => `<option>${escapeHtml(genre)}</option>`).join('');
-  genreFilter.value = genres.includes(current) ? current : '';
-}
-
-function renderGrid(games) {
-  grid.innerHTML = games.map(gameCard).join('');
-  handleBrokenCovers(grid);
-  resultCount.textContent = games.length === totalGames
-    ? `${totalGames} games`
-    : `${games.length} of ${totalGames} games`;
-
-  if (games.length === 0) {
-    showGridMessage('No games match these filters.', 'Clear filters', clearFilters);
-  } else {
-    gridMessage.hidden = true;
-  }
-}
-
-function showGridMessage(text, actionLabel, onAction) {
-  gridMessage.innerHTML = `<p>${escapeHtml(text)}</p><button class="btn btn-ghost" type="button">${escapeHtml(actionLabel)}</button>`;
-  gridMessage.querySelector('button').addEventListener('click', onAction);
-  gridMessage.hidden = false;
 }
 
 function updateResetButton() {
   filtersReset.hidden = !hasActiveFilters();
 }
 
-async function loadCollection() {
-  try {
-    const allGames = await fetchGames();
-    collectionGames = allGames;
-    totalGames = allGames.length;
-    renderSummary(allGames);
-    renderNowPlaying(allGames);
-    renderGenreOptions(allGames);
-    updateResetButton();
+function updatePlatformTabs() {
+  platformTabs.querySelectorAll('button').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.platform === queryState.platform));
+  });
+}
 
-    if (hasActiveFilters()) {
-      await loadLibrary();
-    } else {
-      renderGrid(sortNewestFirst(allGames));
+function showToast(text) {
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 4000);
+}
+
+function renderErrorBox(container, headline, data) {
+  container.replaceChildren();
+  container.append(el('p', { className: 'form-error-title', text: headline }));
+
+  if (Array.isArray(data?.details) && data.details.length > 0) {
+    const list = el('ul', { className: 'form-error-list' });
+    for (const item of data.details) {
+      list.append(el('li', { text: `${item.field}: ${item.message}` }));
     }
-  } catch (err) {
-    summary.textContent = 'The collection could not be loaded.';
-    statTotal.textContent = '—';
-    statHours.textContent = '—';
-    statCompleted.textContent = '—';
-    statRating.textContent = '—';
-    grid.innerHTML = '';
-    showGridMessage(`${err.message}. Check that the server is running.`, 'Try again', loadCollection);
+    container.append(list);
+  } else if (data?.message || data?.error) {
+    container.append(el('p', { text: data.message || data.error }));
   }
+
+  container.hidden = false;
+}
+
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, options);
+  if (response.status === 204) {
+    return null;
+  }
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(payload.message || payload.error || `Server responded with ${response.status}`);
+    error.status = response.status;
+    error.payload = payload;
+    throw error;
+  }
+  return payload;
+}
+
+function buildGamesQuery() {
+  const params = new URLSearchParams();
+  if (queryState.search) params.set('search', queryState.search);
+  if (queryState.platform) params.set('platform', queryState.platform);
+  if (queryState.genre) params.set('genre', queryState.genre);
+  if (queryState.status) params.set('status', queryState.status);
+  params.set('sort', queryState.sort);
+  params.set('order', queryState.order);
+  params.set('page', String(queryState.page));
+  params.set('limit', String(queryState.limit));
+  return params.toString();
+}
+
+function createGameCard(game) {
+  const coverFrame = el('span', { className: 'cover-frame' }, [createCoverElement(game, 'cover')]);
+
+  if (game.favorite) {
+    const favBadge = el('span', { className: 'fav-badge', attrs: { title: 'Favorite' } }, [
+      createGemIcon(),
+      el('span', { className: 'visually-hidden', text: 'Favorite' }),
+    ]);
+    coverFrame.append(favBadge);
+  }
+
+  const foot = el('span', { className: 'card-foot' }, [
+    el('span', {
+      className: `status status-${game.status}`,
+      text: STATUS_LABELS[game.status] || game.status,
+    }),
+  ]);
+
+  if (game.rating !== null) {
+    const ratingEl = el('span', { className: 'rating' }, [
+      String(game.rating),
+      el('small', { text: '/10' }),
+    ]);
+    foot.append(ratingEl);
+  }
+
+  const button = el(
+    'button',
+    {
+      className: 'game-card',
+      attrs: { type: 'button', 'data-id': game.id },
+    },
+    [
+      coverFrame,
+      el('span', { className: 'card-title', text: game.title }),
+      el('span', { className: 'card-meta', text: `${game.platform}, ${formatHours(game.hoursPlayed)}` }),
+      foot,
+    ]
+  );
+
+  return el('li', {}, [button]);
+}
+
+function createNowPlayingCard(game) {
+  const hoursLine = el('span', { className: 'np-hours' }, [
+    el('strong', { text: formatHours(game.hoursPlayed) }),
+    ` on ${game.platform}`,
+  ]);
+
+  const textCol = el('span', { className: 'np-text' }, [
+    el('span', { className: 'np-title', text: game.title }),
+    el('span', { className: 'np-meta', text: game.developer }),
+    hoursLine,
+  ]);
+
+  const button = el(
+    'button',
+    {
+      className: 'np-card',
+      attrs: { type: 'button', 'data-id': game.id },
+    },
+    [createCoverElement(game, 'np-cover'), textCol]
+  );
+
+  return el('li', {}, [button]);
+}
+
+function showGridMessage(text, actionLabel, onAction) {
+  const button = el('button', { className: 'btn btn-ghost', attrs: { type: 'button' }, text: actionLabel });
+  button.addEventListener('click', onAction);
+  gridMessage.replaceChildren(el('p', { text }), button);
+  gridMessage.hidden = false;
+}
+
+function renderStats(stats) {
+  totalCollectionGames = stats.totalGames;
+  backlogGames = stats.backlog;
+
+  statTotal.textContent = String(stats.totalGames);
+  statHours.textContent = formatHours(stats.totalHours);
+  statCompleted.textContent = String(stats.completedGames);
+  statRating.textContent = stats.averageRating === null ? '—' : `${stats.averageRating} / 10`;
+  summary.textContent = 'Shared team catalog across PC and consoles.';
+
+  nowPlayingSection.hidden = stats.nowPlaying.length === 0;
+  nowPlayingList.replaceChildren(...stats.nowPlaying.map(createNowPlayingCard));
+
+  const currentGenre = queryState.genre;
+  const options = [el('option', { attrs: { value: '' }, text: 'Any' })];
+  for (const genre of stats.genres) {
+    options.push(el('option', { attrs: { value: genre }, text: genre }));
+  }
+  genreFilter.replaceChildren(...options);
+  genreFilter.value = stats.genres.includes(currentGenre) ? currentGenre : '';
+}
+
+function renderPagination(pagination) {
+  if (pagination.totalItems === 0) {
+    paginationBar.hidden = true;
+    return;
+  }
+
+  const start = (pagination.page - 1) * pagination.limit + 1;
+  const end = Math.min(pagination.page * pagination.limit, pagination.totalItems);
+  paginationRange.textContent = `Showing ${start}–${end} of ${pagination.totalItems}`;
+  pageInfo.textContent = `Page ${pagination.page} of ${pagination.totalPages}`;
+  pagePrev.disabled = pagination.page <= 1;
+  pageNext.disabled = pagination.page >= pagination.totalPages;
+  paginationBar.hidden = false;
+}
+
+function renderGrid(result) {
+  const { data, pagination } = result;
+  grid.replaceChildren(...data.map(createGameCard));
+
+  resultCount.textContent =
+    pagination.totalItems === totalCollectionGames
+      ? `${totalCollectionGames} games`
+      : `${pagination.totalItems} of ${totalCollectionGames} games`;
+
+  renderPagination(pagination);
+
+  if (data.length === 0) {
+    const emptyText = hasActiveFilters()
+      ? 'No games match these filters.'
+      : 'Your collection is empty. Add your first game to get started.';
+    const actionText = hasActiveFilters() ? 'Clear filters' : 'Add game';
+    showGridMessage(emptyText, actionText, hasActiveFilters() ? clearFilters : openCreateDialog);
+  } else {
+    gridMessage.hidden = true;
+  }
+}
+
+async function loadStats() {
+  const stats = await apiRequest('/api/games/stats');
+  renderStats(stats);
 }
 
 async function loadLibrary() {
@@ -236,12 +372,19 @@ async function loadLibrary() {
   const controller = new AbortController();
   libraryController = controller;
   grid.setAttribute('aria-busy', 'true');
+
   try {
-    renderGrid(await fetchGames(filters, controller.signal));
+    const result = await apiRequest(`/api/games?${buildGamesQuery()}`, { signal: controller.signal });
+    if (result.pagination.totalPages > 0 && queryState.page > result.pagination.totalPages) {
+      queryState.page = result.pagination.totalPages;
+      return loadLibrary();
+    }
+    renderGrid(result);
   } catch (err) {
     if (err.name === 'AbortError') return;
-    grid.innerHTML = '';
-    showGridMessage(`${err.message}.`, 'Try again', loadLibrary);
+    grid.replaceChildren();
+    paginationBar.hidden = true;
+    showGridMessage(err.message, 'Try again', loadLibrary);
   } finally {
     if (libraryController === controller) {
       grid.removeAttribute('aria-busy');
@@ -249,57 +392,88 @@ async function loadLibrary() {
   }
 }
 
+async function loadDashboard() {
+  try {
+    await loadStats();
+    await loadLibrary();
+  } catch (err) {
+    summary.textContent = 'The collection could not be loaded.';
+    statTotal.textContent = '—';
+    statHours.textContent = '—';
+    statCompleted.textContent = '—';
+    statRating.textContent = '—';
+    resultCount.textContent = '';
+    grid.replaceChildren();
+    paginationBar.hidden = true;
+    showGridMessage(`${err.message}. Check that the server is running.`, 'Try again', loadDashboard);
+  }
+}
+
 function clearFilters() {
   clearTimeout(searchTimer);
-  filters.q = '';
-  filters.platform = '';
-  filters.genre = '';
-  filters.status = '';
-  filters.sort = 'newest';
+  queryState.search = '';
+  queryState.platform = '';
+  queryState.genre = '';
+  queryState.status = '';
+  queryState.sort = 'addedAt';
+  queryState.order = 'desc';
+  queryState.page = 1;
   searchInput.value = '';
   searchClear.hidden = true;
   genreFilter.value = '';
   statusFilter.value = '';
-  sortFilter.value = 'newest';
+  sortFilter.value = 'addedAt';
+  orderFilter.value = 'desc';
   updatePlatformTabs();
   loadLibrary();
 }
 
-function updatePlatformTabs() {
-  platformTabs.querySelectorAll('button').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.platform === filters.platform));
-  });
-}
-
 function renderPickerCard(game, stateClass) {
-  pickerStage.innerHTML = `
-    <div class="picker-card ${stateClass}">
-      ${coverMarkup(game, 'picker-cover')}
-      <div class="picker-meta">
-        <p class="picker-game-title">${escapeHtml(game.title)}</p>
-        <p class="picker-game-dev">${escapeHtml(game.developer)}, ${game.releaseYear}</p>
-        <span class="status status-${escapeHtml(game.status)}">${escapeHtml(game.platform)}</span>
-        <ul class="picker-tags">
-          ${game.genres.map((genre) => `<li>${escapeHtml(genre)}</li>`).join('')}
-        </ul>
-      </div>
-    </div>`;
-  handleBrokenCovers(pickerStage);
+  const tags = el(
+    'ul',
+    { className: 'picker-tags' },
+    game.genres.map((genre) => el('li', { text: genre }))
+  );
+
+  const meta = el('div', { className: 'picker-meta' }, [
+    el('p', { className: 'picker-game-title', text: game.title }),
+    el('p', { className: 'picker-game-dev', text: `${game.developer}, ${game.releaseYear}` }),
+    el('span', { className: `status status-${game.status}`, text: game.platform }),
+    tags,
+  ]);
+
+  const card = el('div', { className: `picker-card ${stateClass}` }, [
+    createCoverElement(game, 'picker-cover'),
+    meta,
+  ]);
+
+  pickerStage.replaceChildren(card);
 }
 
 function renderPickerEmpty() {
   pickerSub.textContent = 'No unplayed backlog games are available right now.';
-  pickerStage.innerHTML = `
-    <div class="picker-empty">
-      <p>Add a game with status Backlog to let Maets pick what to start next.</p>
-    </div>`;
-  pickerActions.innerHTML = `
-    <button class="btn btn-ghost" type="button" data-close>Close</button>
-    <button class="btn btn-primary" type="button" id="picker-add">Add a game</button>`;
-  pickerActions.querySelector('#picker-add').addEventListener('click', () => {
-    pickerDialog.close();
-    openAddDialog();
+  pickerStage.replaceChildren(
+    el('div', { className: 'picker-empty' }, [
+      el('p', { text: 'Add a game with status Backlog to let Maets pick what to start next.' }),
+    ])
+  );
+
+  const closeBtn = el('button', {
+    className: 'btn btn-ghost',
+    attrs: { type: 'button', 'data-close': '' },
+    text: 'Close',
   });
+  const addBtn = el('button', {
+    className: 'btn btn-primary',
+    attrs: { type: 'button' },
+    text: 'Add a game',
+  });
+  addBtn.addEventListener('click', () => {
+    pickerDialog.close();
+    openCreateDialog();
+  });
+
+  pickerActions.replaceChildren(closeBtn, addBtn);
 }
 
 function pickRandomBacklogGame(backlog) {
@@ -310,46 +484,58 @@ function pickRandomBacklogGame(backlog) {
 
 function startBacklogRoll() {
   clearTimeout(rollTimer);
-  const backlog = collectionGames.filter((game) => game.status === 'backlog');
 
-  if (backlog.length === 0) {
+  if (backlogGames.length === 0) {
     renderPickerEmpty();
     return;
   }
 
-  const chosen = pickRandomBacklogGame(backlog);
+  const chosen = pickRandomBacklogGame(backlogGames);
   lastPickedId = chosen.id;
 
   const finishPick = () => {
-    pickerSub.textContent = backlog.length === 1
-      ? 'Only one game is in your backlog right now.'
-      : `Picked from ${backlog.length} games in your backlog.`;
+    pickerSub.textContent =
+      backlogGames.length === 1
+        ? 'Only one game is in your backlog right now.'
+        : `Picked from ${backlogGames.length} games in your backlog.`;
     renderPickerCard(chosen, 'is-picked');
-    pickerActions.innerHTML = `
-      <button class="btn btn-ghost" type="button" id="picker-reroll"${backlog.length < 2 ? ' disabled' : ''}>Pick another</button>
-      <button class="btn btn-primary" type="button" id="picker-open">View details</button>`;
-    pickerActions.querySelector('#picker-reroll').addEventListener('click', startBacklogRoll);
-    pickerActions.querySelector('#picker-open').addEventListener('click', () => {
+
+    const rerollBtn = el('button', {
+      className: 'btn btn-ghost',
+      attrs: { type: 'button', disabled: backlogGames.length < 2 ? '' : null },
+      text: 'Pick another',
+    });
+    rerollBtn.addEventListener('click', startBacklogRoll);
+
+    const openBtn = el('button', {
+      className: 'btn btn-primary',
+      attrs: { type: 'button' },
+      text: 'View details',
+    });
+    openBtn.addEventListener('click', () => {
       pickerDialog.close();
       openDetails(chosen.id);
     });
+
+    pickerActions.replaceChildren(rerollBtn, openBtn);
   };
 
-  if (reducedMotionQuery.matches || backlog.length === 1) {
+  if (reducedMotionQuery.matches || backlogGames.length === 1) {
     finishPick();
     return;
   }
 
-  pickerSub.textContent = `Choosing from ${backlog.length} games in your backlog…`;
-  pickerActions.innerHTML = `
-    <button class="btn btn-ghost" type="button" disabled>Pick another</button>
-    <button class="btn btn-primary" type="button" disabled>Choosing…</button>`;
+  pickerSub.textContent = `Choosing from ${backlogGames.length} games in your backlog…`;
+  pickerActions.replaceChildren(
+    el('button', { className: 'btn btn-ghost', attrs: { type: 'button', disabled: '' }, text: 'Pick another' }),
+    el('button', { className: 'btn btn-primary', attrs: { type: 'button', disabled: '' }, text: 'Choosing…' })
+  );
 
   const delays = [60, 70, 85, 100, 120, 145, 175, 210];
   let step = 0;
 
   const tick = () => {
-    const sample = backlog[Math.floor(Math.random() * backlog.length)];
+    const sample = backlogGames[Math.floor(Math.random() * backlogGames.length)];
     renderPickerCard(sample, 'is-rolling');
 
     if (step >= delays.length) {
@@ -363,51 +549,167 @@ function startBacklogRoll() {
   tick();
 }
 
+function createDetailRow(label, valueContent, valueClass = '') {
+  const dd = el('dd', { className: valueClass });
+  if (Array.isArray(valueContent)) {
+    dd.append(...valueContent);
+  } else {
+    dd.textContent = valueContent;
+  }
+  return el('div', {}, [el('dt', { text: label }), dd]);
+}
+
+function renderDetailsView(game) {
+  const added = new Date(game.addedAt).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const favValue = game.favorite ? [createGemIcon(), ' Yes'] : 'No';
+  const detailsList = el('dl', { className: 'details-list' }, [
+    createDetailRow('Platform', game.platform),
+    createDetailRow('Status', STATUS_LABELS[game.status] || game.status, `status status-${game.status}`),
+    createDetailRow('Played', formatHours(game.hoursPlayed)),
+    createDetailRow('Rating', game.rating === null ? 'Not rated' : `${game.rating} out of 10`),
+    createDetailRow('Added', added),
+    createDetailRow('Favorite', favValue),
+  ]);
+
+  const genres = el(
+    'ul',
+    { className: 'genre-list' },
+    game.genres.map((genre) => el('li', { text: genre }))
+  );
+
+  const detailsError = el('div', { className: 'details-error', attrs: { role: 'alert', hidden: '' } });
+
+  const statusSelect = el(
+    'select',
+    { attrs: { 'aria-label': 'Change game status' } },
+    Object.entries(STATUS_LABELS).map(([value, label]) =>
+      el('option', { attrs: { value, selected: value === game.status ? '' : null }, text: label })
+    )
+  );
+
+  const addHourBtn = el('button', {
+    className: 'btn btn-ghost btn-sm',
+    attrs: { type: 'button' },
+    text: '+1 h',
+  });
+
+  const favBtn = el(
+    'button',
+    {
+      className: 'btn btn-ghost btn-sm',
+      attrs: { type: 'button' },
+    },
+    [createGemIcon(), game.favorite ? 'Remove favorite' : 'Mark favorite']
+  );
+
+  async function applyQuickPatch(patch, successMessage) {
+    detailsError.hidden = true;
+    statusSelect.disabled = true;
+    addHourBtn.disabled = true;
+    favBtn.disabled = true;
+
+    try {
+      const updated = await apiRequest(`/api/games/${encodeURIComponent(game.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      renderDetailsView(updated);
+      showToast(successMessage);
+      await loadStats();
+      await loadLibrary();
+    } catch (err) {
+      statusSelect.value = game.status;
+      renderErrorBox(detailsError, 'Update rejected.', err.payload || { message: err.message });
+    } finally {
+      statusSelect.disabled = false;
+      addHourBtn.disabled = false;
+      favBtn.disabled = false;
+    }
+  }
+
+  statusSelect.addEventListener('change', () => {
+    applyQuickPatch({ status: statusSelect.value }, `Status set to ${STATUS_LABELS[statusSelect.value]}.`);
+  });
+
+  addHourBtn.addEventListener('click', () => {
+    const nextHours = Number((game.hoursPlayed + 1).toFixed(1));
+    applyQuickPatch({ hoursPlayed: nextHours }, `${game.title}: ${formatHours(nextHours)} logged.`);
+  });
+
+  favBtn.addEventListener('click', () => {
+    const nextFav = !game.favorite;
+    applyQuickPatch(
+      { favorite: nextFav },
+      nextFav ? `${game.title} added to favorites.` : `${game.title} removed from favorites.`
+    );
+  });
+
+  const quickPatch = el('div', { className: 'quick-patch' }, [
+    el('p', { className: 'quick-patch-label', text: 'Quick update (PATCH)' }),
+    statusSelect,
+    addHourBtn,
+    favBtn,
+  ]);
+
+  const editBtn = el('button', {
+    className: 'btn btn-ghost',
+    attrs: { type: 'button' },
+    text: 'Edit',
+  });
+  editBtn.addEventListener('click', () => {
+    detailsDialog.close();
+    openEditDialog(game);
+  });
+
+  const deleteBtn = el('button', {
+    className: 'btn btn-danger-ghost',
+    attrs: { type: 'button' },
+    text: 'Delete',
+  });
+  deleteBtn.addEventListener('click', () => {
+    openDeleteDialog(game);
+  });
+
+  const actions = el('div', { className: 'details-actions' }, [deleteBtn, editBtn]);
+
+  const infoCol = el('div', { className: 'details-info' }, [
+    el('h2', { id: 'details-title', text: game.title }),
+    el('p', { className: 'details-sub', text: `${game.developer}, ${game.releaseYear}` }),
+    detailsList,
+    genres,
+    quickPatch,
+    detailsError,
+    actions,
+  ]);
+
+  const layout = el('div', { className: 'details' }, [createCoverElement(game, 'details-cover'), infoCol]);
+  detailsBody.replaceChildren(layout);
+}
+
 async function openDetails(id) {
-  detailsBody.innerHTML = '<p class="details-loading">Loading…</p>';
+  detailsBody.replaceChildren(el('p', { className: 'details-loading', text: 'Loading…' }));
   detailsDialog.showModal();
   detailsDialog.focus({ preventScroll: true });
 
-  let response;
-  let data;
   try {
-    response = await fetch(`/api/games/${encodeURIComponent(id)}`);
-    data = await response.json();
-  } catch {
-    detailsBody.innerHTML = '<p class="details-loading">Could not reach the server.</p>';
-    return;
+    const game = await apiRequest(`/api/games/${encodeURIComponent(id)}`);
+    renderDetailsView(game);
+  } catch (err) {
+    detailsBody.replaceChildren(el('p', { className: 'details-loading', text: err.message }));
   }
-
-  if (!response.ok) {
-    detailsBody.innerHTML = `<p class="details-loading">${escapeHtml(data.error)}</p>`;
-    return;
-  }
-
-  const added = new Date(data.addedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-
-  detailsBody.innerHTML = `
-    <div class="details">
-      ${coverMarkup(data, 'details-cover')}
-      <div class="details-info">
-        <h2 id="details-title">${escapeHtml(data.title)}</h2>
-        <p class="details-sub">${escapeHtml(data.developer)}, ${data.releaseYear}</p>
-        <dl class="details-list">
-          <div><dt>Platform</dt><dd>${escapeHtml(data.platform)}</dd></div>
-          <div><dt>Status</dt><dd class="status status-${escapeHtml(data.status)}">${STATUS_LABELS[data.status] || escapeHtml(data.status)}</dd></div>
-          <div><dt>Played</dt><dd>${formatHours(data.hoursPlayed)}</dd></div>
-          <div><dt>Rating</dt><dd>${data.rating === null ? 'Not rated' : `${data.rating} out of 10`}</dd></div>
-          <div><dt>Added</dt><dd>${added}</dd></div>
-          <div><dt>Favorite</dt><dd>${data.favorite ? `${GEM_ICON} Yes` : 'No'}</dd></div>
-        </dl>
-        <ul class="genre-list">
-          ${data.genres.map((genre) => `<li>${escapeHtml(genre)}</li>`).join('')}
-        </ul>
-      </div>
-    </div>`;
-  handleBrokenCovers(detailsBody);
 }
 
-function openAddDialog() {
+function openCreateDialog() {
+  editingGameId = null;
+  addForm.reset();
+  addTitle.textContent = 'Add a game';
+  addSubmit.textContent = 'Add to collection';
   formError.hidden = true;
   addDialog.showModal();
   if (finePointerQuery.matches) {
@@ -415,6 +717,44 @@ function openAddDialog() {
   } else {
     addDialog.focus({ preventScroll: true });
   }
+}
+
+function openEditDialog(game) {
+  editingGameId = game.id;
+  addForm.reset();
+  addTitle.textContent = 'Edit game';
+  addSubmit.textContent = 'Save changes';
+  formError.hidden = true;
+
+  addForm.elements.title.value = game.title;
+  addForm.elements.developer.value = game.developer;
+  addForm.elements.releaseYear.value = String(game.releaseYear);
+  addForm.elements.platform.value = game.platform;
+  addForm.elements.status.value = game.status;
+  addForm.elements.genres.value = game.genres.join(', ');
+  addForm.elements.hoursPlayed.value = String(game.hoursPlayed);
+  addForm.elements.rating.value = game.rating === null ? '' : String(game.rating);
+  addForm.elements.cover.value = game.cover || '';
+  addForm.elements.favorite.checked = Boolean(game.favorite);
+
+  addDialog.showModal();
+  if (finePointerQuery.matches) {
+    addForm.elements.title.focus();
+  } else {
+    addDialog.focus({ preventScroll: true });
+  }
+}
+
+function openDeleteDialog(game) {
+  pendingDeleteGame = game;
+  deleteError.hidden = true;
+  deleteMessage.replaceChildren(
+    'Remove ',
+    el('strong', { text: game.title }),
+    ` (${game.platform}) from your collection? This action cannot be undone.`
+  );
+  deleteDialog.showModal();
+  deleteDialog.focus({ preventScroll: true });
 }
 
 function readForm() {
@@ -426,11 +766,15 @@ function readForm() {
     developer: form.get('developer'),
     releaseYear: toNumber(form.get('releaseYear')),
     platform: form.get('platform'),
-    genres: form.get('genres').split(',').map((genre) => genre.trim()).filter(Boolean),
+    genres: form
+      .get('genres')
+      .split(',')
+      .map((genre) => genre.trim())
+      .filter(Boolean),
     status: form.get('status'),
     hoursPlayed: toNumber(form.get('hoursPlayed')),
     rating: form.get('rating') ? Number(form.get('rating')) : null,
-    cover: form.get('cover').trim() || undefined,
+    cover: form.get('cover').trim() || null,
     favorite: form.get('favorite') === 'on',
   };
 }
@@ -439,41 +783,54 @@ async function submitGame(event) {
   event.preventDefault();
   formError.hidden = true;
   addSubmit.disabled = true;
+  const isEdit = editingGameId !== null;
   addSubmit.textContent = 'Saving…';
 
+  const url = isEdit ? `/api/games/${encodeURIComponent(editingGameId)}` : '/api/games';
+  const method = isEdit ? 'PUT' : 'POST';
+
   try {
-    const response = await fetch('/api/games', {
-      method: 'POST',
+    const saved = await apiRequest(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(readForm()),
     });
-    const data = await response.json();
-
-    if (!response.ok) {
-      formError.textContent = data.error;
-      formError.hidden = false;
-      return;
-    }
 
     addForm.reset();
     addDialog.close();
-    showToast(`${data.title} was added to the collection.`);
-    await loadCollection();
-  } catch {
-    formError.textContent = 'Could not reach the server. Check that it is running and try again.';
-    formError.hidden = false;
+    editingGameId = null;
+    showToast(isEdit ? `Saved changes to ${saved.title}.` : `${saved.title} was added to the collection.`);
+    await loadStats();
+    await loadLibrary();
+  } catch (err) {
+    renderErrorBox(formError, 'Not saved.', err.payload || { message: err.message });
   } finally {
     addSubmit.disabled = false;
-    addSubmit.textContent = 'Add to collection';
+    addSubmit.textContent = editingGameId ? 'Save changes' : 'Add to collection';
   }
 }
 
-let toastTimer;
-function showToast(text) {
-  toast.textContent = text;
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+async function confirmDelete() {
+  if (!pendingDeleteGame) return;
+  const target = pendingDeleteGame;
+  deleteError.hidden = true;
+  confirmDeleteButton.disabled = true;
+  confirmDeleteButton.textContent = 'Deleting…';
+
+  try {
+    await apiRequest(`/api/games/${encodeURIComponent(target.id)}`, { method: 'DELETE' });
+    pendingDeleteGame = null;
+    deleteDialog.close();
+    if (detailsDialog.open) detailsDialog.close();
+    showToast(`${target.title} was deleted.`);
+    await loadStats();
+    await loadLibrary();
+  } catch (err) {
+    renderErrorBox(deleteError, 'Could not delete.', err.payload || { message: err.message });
+  } finally {
+    confirmDeleteButton.disabled = false;
+    confirmDeleteButton.textContent = 'Delete game';
+  }
 }
 
 initAmbientPixels(document.querySelector('#ambient-pixels'));
@@ -481,7 +838,8 @@ initAmbientPixels(document.querySelector('#ambient-pixels'));
 platformTabs.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
-  filters.platform = button.dataset.platform;
+  queryState.platform = button.dataset.platform;
+  queryState.page = 1;
   updatePlatformTabs();
   loadLibrary();
 });
@@ -490,7 +848,8 @@ searchInput.addEventListener('input', () => {
   searchClear.hidden = searchInput.value === '';
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    filters.q = searchInput.value.trim();
+    queryState.search = searchInput.value.trim();
+    queryState.page = 1;
     loadLibrary();
   }, 180);
 });
@@ -498,7 +857,8 @@ searchInput.addEventListener('input', () => {
 searchInput.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
   clearTimeout(searchTimer);
-  filters.q = searchInput.value.trim();
+  queryState.search = searchInput.value.trim();
+  queryState.page = 1;
   loadLibrary();
   librarySection.scrollIntoView({ behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start' });
   if (!finePointerQuery.matches) {
@@ -510,24 +870,55 @@ searchClear.addEventListener('click', () => {
   clearTimeout(searchTimer);
   searchInput.value = '';
   searchClear.hidden = true;
-  filters.q = '';
+  queryState.search = '';
+  queryState.page = 1;
   searchInput.focus();
   loadLibrary();
 });
 
 genreFilter.addEventListener('change', () => {
-  filters.genre = genreFilter.value;
+  queryState.genre = genreFilter.value;
+  queryState.page = 1;
   loadLibrary();
 });
 
 statusFilter.addEventListener('change', () => {
-  filters.status = statusFilter.value;
+  queryState.status = statusFilter.value;
+  queryState.page = 1;
   loadLibrary();
 });
 
 sortFilter.addEventListener('change', () => {
-  filters.sort = sortFilter.value;
+  queryState.sort = sortFilter.value;
+  queryState.order = queryState.sort === 'title' ? 'asc' : 'desc';
+  orderFilter.value = queryState.order;
+  queryState.page = 1;
   loadLibrary();
+});
+
+orderFilter.addEventListener('change', () => {
+  queryState.order = orderFilter.value;
+  queryState.page = 1;
+  loadLibrary();
+});
+
+limitFilter.addEventListener('change', () => {
+  queryState.limit = Number(limitFilter.value);
+  queryState.page = 1;
+  loadLibrary();
+});
+
+pagePrev.addEventListener('click', () => {
+  if (queryState.page <= 1) return;
+  queryState.page -= 1;
+  loadLibrary();
+  librarySection.scrollIntoView({ behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start' });
+});
+
+pageNext.addEventListener('click', () => {
+  queryState.page += 1;
+  loadLibrary();
+  librarySection.scrollIntoView({ behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'start' });
 });
 
 filtersReset.addEventListener('click', clearFilters);
@@ -542,6 +933,10 @@ pickerDialog.addEventListener('close', () => {
   clearTimeout(rollTimer);
 });
 
+deleteDialog.addEventListener('close', () => {
+  pendingDeleteGame = null;
+});
+
 document.addEventListener('click', (event) => {
   const card = event.target.closest('[data-id]');
   if (card) openDetails(card.dataset.id);
@@ -550,7 +945,8 @@ document.addEventListener('click', (event) => {
   if (closeButton) closeButton.closest('dialog').close();
 });
 
-document.querySelector('#open-add').addEventListener('click', openAddDialog);
+document.querySelector('#open-add').addEventListener('click', openCreateDialog);
 addForm.addEventListener('submit', submitGame);
+confirmDeleteButton.addEventListener('click', confirmDelete);
 
-loadCollection();
+loadDashboard();

@@ -98,7 +98,7 @@
     <section class="library" id="library" aria-labelledby="library-title">
       <div class="library-head">
         <h2 id="library-title">Library</h2>
-        <p class="result-count" id="result-count" aria-live="polite"></p>
+        <p class="result-count" id="result-count" aria-live="polite">Loading…</p>
       </div>
 
       <div class="filters">
@@ -131,19 +131,47 @@
             <label class="select-field">
               <span>Sort</span>
               <select id="sort-filter">
-                <option value="newest">Recently added</option>
-                <option value="title">Title (A–Z)</option>
-                <option value="rating">Highest rated</option>
-                <option value="hours">Most played</option>
+                <option value="addedAt">Recently added</option>
+                <option value="title">Title</option>
+                <option value="releaseYear">Release year</option>
+                <option value="rating">Rating</option>
+                <option value="hoursPlayed">Hours played</option>
+              </select>
+            </label>
+            <label class="select-field">
+              <span>Order</span>
+              <select id="order-filter">
+                <option value="desc">Desc</option>
+                <option value="asc">Asc</option>
               </select>
             </label>
           </div>
-          <button class="reset-filters-btn" id="filters-reset" type="button" hidden>Reset filters</button>
+          <button class="reset-filters-btn" id="filters-reset" type="button" hidden>Reset</button>
         </div>
       </div>
 
       <ul class="game-grid" id="game-grid"></ul>
       <div class="grid-message" id="grid-message" hidden></div>
+
+      <nav class="pagination-bar" id="pagination-bar" aria-label="Library pagination" hidden>
+        <div class="pagination-left">
+          <label class="select-field">
+            <span>Per page</span>
+            <select id="limit-filter">
+              <option value="6">6</option>
+              <option value="8" selected>8</option>
+              <option value="12">12</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+          <p class="pagination-range" id="pagination-range"></p>
+        </div>
+        <div class="pagination-controls">
+          <button class="btn btn-ghost pagination-btn" id="page-prev" type="button">Previous</button>
+          <span class="pagination-status" id="page-info">Page 1 of 1</span>
+          <button class="btn btn-ghost pagination-btn" id="page-next" type="button">Next</button>
+        </div>
+      </nav>
     </section>
   </main>
 
@@ -245,13 +273,26 @@
         </label>
       </div>
 
-      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="form-error" id="form-error" role="alert" hidden></div>
 
       <div class="form-actions">
         <button class="btn btn-ghost" type="button" data-close>Cancel</button>
         <button class="btn btn-primary" type="submit" id="add-submit">Add to collection</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="dialog confirm-dialog" id="delete-dialog" tabindex="-1" aria-labelledby="delete-title">
+    <button class="icon-btn dialog-close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+    </button>
+    <h2 id="delete-title">Delete game?</h2>
+    <p class="confirm-text" id="delete-message"></p>
+    <p class="form-error" id="delete-error" role="alert" hidden></p>
+    <div class="form-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-danger" type="button" id="confirm-delete">Delete game</button>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

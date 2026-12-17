@@ -1,6 +1,6 @@
 # Maets
 
-Video game collection tracker (WT2 Project Idea #24, Group SE-2507), built for Assignment 1 using only Node.js built-in modules.
+Video game collection tracker (WT2 Project Idea #24, Group SE-2507), built with Express.js and a layered backend architecture using JSON file storage (`data/games.json`).
 
 - Repository: https://github.com/ANAYSSA/maets-game-collection
 - Live demo: https://maets-lyart.vercel.app
@@ -15,6 +15,7 @@ Video game collection tracker (WT2 Project Idea #24, Group SE-2507), built for A
 ## Run
 
 ```bash
+npm install
 npm start
 ```
 
@@ -31,21 +32,30 @@ The server listens on `process.env.PORT` or `3000` (`http://localhost:3000`).
 ```text
 maets/
 ├── server.js
-├── package.json
-├── README.md
-├── modules/
-│   ├── http-helpers.js
+├── app.js
+├── api/
+│   └── index.js
+├── routes/
+│   └── games.routes.js
+├── controllers/
+│   └── games.controller.js
+├── services/
+│   └── games.service.js
+├── repositories/
+│   └── games.repository.js
+├── middleware/
 │   ├── logger.js
-│   ├── router.js
-│   ├── static.js
-│   ├── storage.js
-│   └── validation.js
+│   ├── validateGame.js
+│   ├── notFound.js
+│   └── errorHandler.js
 ├── data/
 │   └── games.json
 ├── public/
 │   ├── index.html
+│   ├── 404.html
 │   ├── style.css
 │   ├── app.js
+│   ├── ambient.js
 │   ├── covers/
 │   ├── fonts/
 │   └── img/
@@ -55,7 +65,10 @@ maets/
 
 ## API
 
-- `GET /api/games` — return all games
-- `GET /api/games?q=balatro&platform=PC&genre=RPG&status=playing` — search by title, developer, or genre and filter by platform, genre, or status
-- `GET /api/games/:id` — return one game by id (`404` if not found)
-- `POST /api/games` — validate JSON body and add a new game (`201`, or `400` on invalid input)
+- `GET /api/games` — list games with filters (`platform`, `genre`, `status`), search (`search` or alias `q`), sorting (`sort`: `title`, `releaseYear`, `rating`, `hoursPlayed`, `addedAt`; `order`: `asc`, `desc`), and pagination (`page`, `limit`)
+- `GET /api/games/stats` — collection totals, genres, currently playing games, and backlog list
+- `GET /api/games/:id` — get one game by ID (`200`, `404`)
+- `POST /api/games` — create a new game (`201`, `400`, `409`)
+- `PUT /api/games/:id` — replace an existing game while preserving `id` and `addedAt` (`200`, `400`, `404`, `409`)
+- `PATCH /api/games/:id` — partially update a game with merged validation (`200`, `400`, `404`, `409`)
+- `DELETE /api/games/:id` — delete a game (`204` empty body, `404`)

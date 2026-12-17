@@ -291,6 +291,33 @@ button {
   background: var(--ruby-hover);
 }
 
+.btn-danger {
+  border-color: rgb(217 35 50 / 0.55);
+  background: var(--ruby);
+  color: var(--ruby-ink);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--ruby-hover);
+}
+
+.btn-danger-ghost {
+  border-color: rgb(217 35 50 / 0.45);
+  background: transparent;
+  color: var(--ruby-text);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  border-color: var(--ruby);
+  background: var(--ruby-soft);
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 .btn-ghost {
   border-color: var(--line);
   background: var(--card);
@@ -558,8 +585,9 @@ button {
 
 .np-cover {
   flex: none;
+  align-self: flex-start;
   width: 72px;
-  height: auto;
+  height: 108px;
   aspect-ratio: 2 / 3;
   border-radius: 4px;
   object-fit: cover;
@@ -722,10 +750,14 @@ select:hover {
   border-color: var(--line-strong);
 }
 
+#order-filter {
+  min-width: 88px;
+}
+
 .game-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 36px 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -777,8 +809,6 @@ select:hover {
 .cover-fallback {
   display: flex;
   align-items: flex-end;
-  width: 100%;
-  height: 100%;
   padding: 14px;
   background: var(--surface);
   color: var(--ink);
@@ -886,6 +916,59 @@ select:hover {
   color: var(--ink-2);
 }
 
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.pagination-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.pagination-left .select-field span {
+  white-space: nowrap;
+}
+
+.pagination-left select {
+  min-width: 78px;
+}
+
+.pagination-range {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagination-status {
+  min-width: 96px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-btn {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
 .footer {
   margin-top: 96px;
   padding: 40px 0 56px;
@@ -963,6 +1046,27 @@ select:hover {
   width: min(560px, calc(100% - 32px));
 }
 
+.confirm-dialog {
+  width: min(460px, calc(100% - 32px));
+}
+
+.confirm-dialog h2 {
+  margin-right: 40px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.confirm-text {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.confirm-text strong {
+  color: var(--ink);
+}
+
 .dialog[open] {
   animation: dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -991,6 +1095,7 @@ select:hover {
 }
 
 .details-cover {
+  align-self: start;
   width: 100%;
   height: auto;
   aspect-ratio: 2 / 3;
@@ -1053,6 +1158,52 @@ select:hover {
   border-radius: 5px;
   background: var(--surface);
   color: var(--ink-2);
+  font-size: 13px;
+}
+
+.quick-patch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.quick-patch-label {
+  width: 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quick-patch select {
+  min-width: 136px;
+  min-height: 34px;
+  padding: 6px 34px 6px 10px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.details-error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ruby);
+  border-radius: 8px;
+  background: var(--ruby-soft);
+  color: var(--ink);
   font-size: 13px;
 }
 
@@ -1265,10 +1416,20 @@ select:hover {
   font-size: 14px;
 }
 
-.form-error::before {
-  content: 'Not saved. ';
+.form-error-title {
+  margin: 0;
   color: var(--ruby-text);
   font-weight: 700;
+}
+
+.form-error-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--ink);
+}
+
+.form-error-list li {
+  margin-top: 2px;
 }
 
 .form-actions {
@@ -1321,14 +1482,15 @@ select:hover {
 
 @media (max-width: 1199px) {
   .game-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px 18px;
   }
 }
 
 @media (max-width: 899px) {
   .game-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 32px 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 16px;
   }
 
   .container {
@@ -1480,14 +1642,32 @@ select:hover {
     gap: 4px;
   }
 
-  .select-field:last-child {
-    grid-column: 1 / -1;
-  }
-
   .select-field select {
     width: 100%;
     min-height: 44px;
     padding: 11px 36px 11px 12px;
+  }
+
+  .pagination-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pagination-left {
+    justify-content: space-between;
+  }
+
+  .pagination-left .select-field {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .pagination-controls {
+    justify-content: space-between;
+  }
+
+  .details-actions .btn {
+    flex: 1;
   }
 
   .reset-filters-btn {

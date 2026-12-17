@@ -5,7 +5,10 @@
     "developer": "FromSoftware",
     "releaseYear": 2022,
     "platform": "PlayStation 5",
-    "genres": ["Action RPG", "Soulslike"],
+    "genres": [
+      "Action RPG",
+      "Soulslike"
+    ],
     "status": "completed",
     "rating": 10,
     "hoursPlayed": 134,
@@ -19,7 +22,10 @@
     "developer": "Supergiant Games",
     "releaseYear": 2020,
     "platform": "Nintendo Switch",
-    "genres": ["Roguelike", "Action"],
+    "genres": [
+      "Roguelike",
+      "Action"
+    ],
     "status": "completed",
     "rating": 9,
     "hoursPlayed": 61,
@@ -33,7 +39,10 @@
     "developer": "Larian Studios",
     "releaseYear": 2023,
     "platform": "PC",
-    "genres": ["RPG", "Turn-based"],
+    "genres": [
+      "RPG",
+      "Turn-based"
+    ],
     "status": "playing",
     "rating": 9,
     "hoursPlayed": 88,
@@ -47,7 +56,10 @@
     "developer": "ZA/UM",
     "releaseYear": 2019,
     "platform": "PC",
-    "genres": ["RPG", "Detective"],
+    "genres": [
+      "RPG",
+      "Detective"
+    ],
     "status": "completed",
     "rating": 10,
     "hoursPlayed": 32,
@@ -61,7 +73,10 @@
     "developer": "Team Cherry",
     "releaseYear": 2017,
     "platform": "Nintendo Switch",
-    "genres": ["Metroidvania", "Platformer"],
+    "genres": [
+      "Metroidvania",
+      "Platformer"
+    ],
     "status": "dropped",
     "rating": 7,
     "hoursPlayed": 19,
@@ -75,7 +90,10 @@
     "developer": "Rockstar Games",
     "releaseYear": 2018,
     "platform": "Xbox Series X|S",
-    "genres": ["Action", "Open world"],
+    "genres": [
+      "Action",
+      "Open world"
+    ],
     "status": "backlog",
     "rating": null,
     "hoursPlayed": 0,
@@ -89,7 +107,10 @@
     "developer": "CD Projekt Red",
     "releaseYear": 2015,
     "platform": "PC",
-    "genres": ["RPG", "Open world"],
+    "genres": [
+      "RPG",
+      "Open world"
+    ],
     "status": "completed",
     "rating": 9,
     "hoursPlayed": 142,
@@ -103,7 +124,9 @@
     "developer": "Maddy Makes Games",
     "releaseYear": 2018,
     "platform": "Nintendo Switch",
-    "genres": ["Platformer"],
+    "genres": [
+      "Platformer"
+    ],
     "status": "completed",
     "rating": 8,
     "hoursPlayed": 14,
@@ -117,7 +140,10 @@
     "developer": "CD Projekt Red",
     "releaseYear": 2020,
     "platform": "Xbox Series X|S",
-    "genres": ["RPG", "Shooter"],
+    "genres": [
+      "RPG",
+      "Shooter"
+    ],
     "status": "completed",
     "rating": 8,
     "hoursPlayed": 66,
@@ -131,7 +157,10 @@
     "developer": "ConcernedApe",
     "releaseYear": 2016,
     "platform": "PC",
-    "genres": ["Farming sim", "Life sim"],
+    "genres": [
+      "Farming sim",
+      "Life sim"
+    ],
     "status": "playing",
     "rating": 9,
     "hoursPlayed": 203,
@@ -145,7 +174,10 @@
     "developer": "FromSoftware",
     "releaseYear": 2019,
     "platform": "PlayStation 5",
-    "genres": ["Action", "Soulslike"],
+    "genres": [
+      "Action",
+      "Soulslike"
+    ],
     "status": "backlog",
     "rating": null,
     "hoursPlayed": 3,
@@ -159,7 +191,10 @@
     "developer": "Mobius Digital",
     "releaseYear": 2019,
     "platform": "Xbox Series X|S",
-    "genres": ["Adventure", "Puzzle"],
+    "genres": [
+      "Adventure",
+      "Puzzle"
+    ],
     "status": "backlog",
     "rating": null,
     "hoursPlayed": 0,
@@ -173,7 +208,10 @@
     "developer": "Santa Monica Studio",
     "releaseYear": 2018,
     "platform": "PlayStation 5",
-    "genres": ["Action", "Adventure"],
+    "genres": [
+      "Action",
+      "Adventure"
+    ],
     "status": "completed",
     "rating": 9,
     "hoursPlayed": 27,
@@ -187,12 +225,117 @@
     "developer": "LocalThunk",
     "releaseYear": 2024,
     "platform": "Nintendo Switch",
-    "genres": ["Roguelike", "Card game"],
+    "genres": [
+      "Roguelike",
+      "Card game"
+    ],
     "status": "playing",
     "rating": 9,
     "hoursPlayed": 57,
     "favorite": false,
     "cover": "/covers/balatro.jpg",
     "addedAt": "2026-11-19T23:05:00.000Z"
+  },
+  {
+    "id": "c4e91f10-3c48-4a3e-9a42-7f65c1b28901",
+    "title": "Metaphor: ReFantazio",
+    "developer": "Atlus",
+    "releaseYear": 2024,
+    "platform": "PlayStation 5",
+    "genres": [
+      "RPG",
+      "Turn-based"
+    ],
+    "status": "playing",
+    "rating": 9,
+    "hoursPlayed": 34,
+    "favorite": true,
+    "cover": "/covers/metaphor-refantazio.jpg",
+    "addedAt": "2026-12-01T15:10:00.000Z"
+  },
+  {
+    "id": "b17d6a92-8e04-4d1c-b91e-3a45f08c1122",
+    "title": "Hades II",
+    "developer": "Supergiant Games",
+    "releaseYear": 2024,
+    "platform": "PC",
+    "genres": [
+      "Roguelike",
+      "Action"
+    ],
+    "status": "playing",
+    "rating": 9,
+    "hoursPlayed": 28,
+    "favorite": false,
+    "cover": "/covers/hades-2.jpg",
+    "addedAt": "2026-12-08T19:40:00.000Z"
+  },
+  {
+    "id": "f5a30c84-19d7-4f22-8c53-912e4b770303",
+    "title": "Persona 5 Royal",
+    "developer": "Atlus",
+    "releaseYear": 2020,
+    "platform": "PlayStation 5",
+    "genres": [
+      "RPG",
+      "Turn-based"
+    ],
+    "status": "completed",
+    "rating": 10,
+    "hoursPlayed": 118,
+    "favorite": true,
+    "cover": "/covers/persona-5-royal.jpg",
+    "addedAt": "2025-04-19T14:00:00.000Z"
+  },
+  {
+    "id": "e29b4d61-5a18-4b7f-a801-6c34d89e0404",
+    "title": "Portal 2",
+    "developer": "Valve",
+    "releaseYear": 2011,
+    "platform": "PC",
+    "genres": [
+      "Puzzle",
+      "Sci-fi"
+    ],
+    "status": "completed",
+    "rating": 10,
+    "hoursPlayed": 16,
+    "favorite": true,
+    "cover": "/covers/portal-2.jpg",
+    "addedAt": "2025-01-25T10:15:00.000Z"
+  },
+  {
+    "id": "a94c8e73-72b0-41e5-93d4-501f6a2b0505",
+    "title": "Slay the Spire",
+    "developer": "MegaCrit",
+    "releaseYear": 2019,
+    "platform": "Nintendo Switch",
+    "genres": [
+      "Roguelike",
+      "Card game"
+    ],
+    "status": "completed",
+    "rating": 9,
+    "hoursPlayed": 94,
+    "favorite": false,
+    "cover": "/covers/slay-the-spire.jpg",
+    "addedAt": "2025-08-11T17:30:00.000Z"
+  },
+  {
+    "id": "71f0b3c5-4d29-48a6-8e70-29ab3c4d0606",
+    "title": "Control",
+    "developer": "Remedy Entertainment",
+    "releaseYear": 2019,
+    "platform": "Xbox Series X|S",
+    "genres": [
+      "Action",
+      "Sci-fi"
+    ],
+    "status": "backlog",
+    "rating": null,
+    "hoursPlayed": 0,
+    "favorite": false,
+    "cover": "/covers/control.jpg",
+    "addedAt": "2026-10-28T13:25:00.000Z"
   }
 ]
